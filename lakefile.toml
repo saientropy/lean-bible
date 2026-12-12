@@ -1,0 +1,6 @@
+name = "lean-bible"
+version = "0.1.0"
+defaultTargets = ["Bible"]
+
+[[lean_lib]]
+name = "Bible"
