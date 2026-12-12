@@ -17,6 +17,7 @@ lake env lean --run Main.lean formula GEN 1:3
 lake env lean --run Main.lean find 'love your neighbor as yourself'
 lake env lean --run Main.lean audit
 lake env lean Tests.lean
+lake env lean Audit.lean
 ```
 
 The lookup prints `JOH 11:35 Jesus wept.` The case-sensitive search returns seven verses in canonical order. Book codes follow the [source file](Data/engwebp.txt), including `MAR`, `JOH` and `1CO`. Prefix codes that begin with a digit with a lowercase `b` in Lean, as in `.b1CO`.
@@ -70,7 +71,7 @@ atVerse .b1CO 15 13 gives (¬t.resurrection → ¬t.christRaised)
 
 ## Reproduce and audit
 
-Run `bash check.sh` in a Git checkout with Python 3, Bash and Lean. It regenerates [Corpus.lean](Bible/Corpus.lean), checks for changes, builds the library, runs tests, reconstructs every source line from typed references, compares search results with fixed-string grep and checks invalid input. The data audit is an executable comparison. The mathematical theorems use Lean's kernel with no project axioms, placeholders or native decision procedures.
+Run `bash check.sh` in a Git checkout with Python 3, Bash and Lean. It regenerates [Corpus.lean](Bible/Corpus.lean), checks for changes, builds the library, runs tests, reconstructs every source line from typed references, compares search results with fixed-string grep and checks invalid input. The data audit is an executable comparison. [Audit.lean](Audit.lean) checks transitive axiom dependencies of the 62 named theorems and generated theorem declarations under the Bible namespace. It allows only propext, Classical.choice and Quot.sound. The mathematical theorems use Lean's kernel with no project axioms, placeholders or native decision procedures.
 
 The [verse-per-line archive](https://ebible.org/Scriptures/engwebp_vpl.zip) from eBible.org identifies this as the **World English Bible, Protestant edition**, 2020 stable text edition. The source contains verse text without the full edition's formatting and notes. The text is public domain. “World English Bible” is a trademark of eBible.org. The interpretations in this project are independent of the translation's publisher.
 

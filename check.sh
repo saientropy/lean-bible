@@ -5,6 +5,7 @@ python3 generate.py
 git diff --exit-code -- Bible/Corpus.lean
 lake build
 lake env lean Tests.lean
+lake env lean Audit.lean
 python3 reader.py --check
 lake env lean --run Main.lean audit
 phrase='love your neighbor as yourself'
