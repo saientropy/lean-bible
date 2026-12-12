@@ -1,4 +1,4 @@
-import Bible.Concordance
+import Bible.Formula
 
 open Bible
 
@@ -32,7 +32,7 @@ def main (args : List String) : IO UInt32 := do
     if phrase.isEmpty then return 2
     for r in concordance phrase do IO.println s!"{r.label} {r.text}"
     return 0
-  | [code, coord] =>
+  | [code, coord] | ["formula", code, coord] =>
     if let some b := canon.find? (·.code == code.toUpper) then
       if let [c,v] := coord.splitOn ":" then
         if let some ch := c.toNat? then
@@ -40,9 +40,12 @@ def main (args : List String) : IO UInt32 := do
             if let some r := resolve b ch vs then
               let body := if r.text.isEmpty then "[blank in source]" else r.text
               IO.println s!"{r.label} {body}"
+              if args.length == 3 then
+                let f := Surface.formula r
+                IO.println s!"{Surface.kind f} · {Surface.pretty f}"
               return 0
     IO.eprintln "Unknown reference. Use the edition's book code and positive chapter:verse."
     return 1
   | _ =>
-    IO.eprintln "Usage: lake env lean --run Main.lean (audit | JOH 3:16 | find PHRASE)"
+    IO.eprintln "Usage: lake env lean --run Main.lean (audit | JOH 3:16 | formula GEN 1:3 | find PHRASE)"
     return 2

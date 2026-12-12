@@ -1,0 +1,112 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>The Bible in Lean · World English Bible</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf8f2;color:#212d2c;font:16px system-ui,sans-serif}
+header{background:#153b39;color:white}header>div,main,nav{max-width:1150px;margin:auto;padding:22px 32px}
+header>div,nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header strong{font:26px Georgia,serif}header small{color:#c5d9cf}form{display:flex;margin-left:auto;gap:6px}
+input,button,select{font:inherit;color:inherit;border:1px solid #c7cec7;background:white;border-radius:6px;padding:9px 13px;min-width:0}
+input{width:230px;color:#153b39}button,select{cursor:pointer}button:hover,select:hover{border-color:#337568}
+button:disabled{opacity:.4;cursor:default}form button{color:#153b39;background:#d2e9d8}
+nav{border-bottom:1px solid #d8d8cf}nav span{flex:1}nav label{font-size:13px;color:#46635b}
+main{display:grid;grid-template-columns:1.4fr 1fr;gap:50px;padding-top:32px}
+h1,h2{font:38px Georgia,serif;margin:8px 0 22px}h2{font-size:26px}small,.meta{font:600 11px system-ui;letter-spacing:1.5px;text-transform:uppercase;color:#516e65}
+#verses button{font:20px/1.56 Georgia,serif;display:flex;gap:14px;width:100%;text-align:left;border:0;border-left:3px solid transparent;background:none;padding:8px 10px;border-radius:0}
+#verses button span{color:#66766f;font:13px system-ui;min-width:22px;text-align:right;padding-top:7px}
+#verses button:hover{background:#efefe5}#verses button.on{background:#e1eee3;border-color:#21755d}
+aside{align-self:start;position:sticky;top:18px;background:white;border:1px solid #d7dad0;padding:26px;border-radius:12px;box-shadow:0 5px 22px #25393009;overflow:auto;max-height:calc(100vh - 36px)}
+#logic{font:16px/1.6 ui-monospace,monospace;overflow-wrap:anywhere;color:#15534d}aside p,details{line-height:1.6;font-size:14px}
+hr{border:0;border-top:1px solid #d9ddd4;margin:22px 0}summary{cursor:pointer;color:#265c51}
+#study{max-width:100%;width:100%;margin-top:10px}#hits button{display:block;width:100%;text-align:left;line-height:1.5;margin-bottom:8px}#hits b{color:#206859}
+#hits{max-width:900px;margin:20px auto;padding:12px}#mobile{display:none}
+@media(max-width:760px){main{display:block}header>div,main,nav{padding:15px}form{width:100%}input{flex:1;width:130px}
+nav{gap:6px}nav select,nav button{padding:9px 6px}nav label{display:none}#book{max-width:44%}
+aside{position:static;max-height:none;margin-top:22px}#mobile{display:block;position:fixed;bottom:12px;right:12px;color:white;background:#153b39}
+#verses button{font-size:18px}body{padding-bottom:64px}}
+</style>
+<header><div><strong>The Bible in Lean</strong><small>World English Bible</small>
+<form id="search"><input id="q" placeholder="Search text or enter JOH 3:16" aria-label="Search or reference" required><button>Find</button></form></div></header>
+<nav><select id="book" aria-label="Book"></select><label for="chapter">Chapter</label><select id="chapter" aria-label="Chapter"></select>
+<label for="verse">Verse</label><select id="verse" aria-label="Verse"></select><span></span>
+<button id="prev" aria-label="Previous chapter">←</button><button id="next" aria-label="Next chapter">→</button></nav>
+<div id="hits" hidden></div>
+<main><section><small id="testament">Loading the edition…</small><h1 id="heading"></h1><div id="verses"></div></section>
+<aside id="panel"><small>Automatic reading</small><h2 id="title"></h2><div class="meta" id="kind"></div><p id="logic"></p>
+<p id="explain"></p>
+<details><summary>How to read the symbols</summary>
+<p>⟦…⟧ is an uninterpreted proposition in this verse. ∧ requires both parts, ∨ allows either, and → means “if … then …”. O marks a proposed obligation. Reports and questions keep their contents separate from the narrator’s claims.</p>
+<p>Lean verifies that the stored formula renders back to the original text. Automatic readings can misplace boundaries, miss context across verses or interpret a prediction as a command.</p></details>
+<hr><small>Hand-written models</small><p id="note"></p>
+<select id="study" aria-label="Jump to a study"><option value="">Explore a passage…</option>
+<option value="GEN 5:3">Genesis · chronology</option><option value="EXO 20:13">Exodus · shared wording</option>
+<option value="JON 3:4">Jonah · announcement</option><option value="MAT 5:3">Matthew · Beatitudes</option><option value="JOH 3:16">John · faith and judgment</option><option value="MAT 7:12">Matthew · Golden Rule</option>
+<option value="1CO 15:13">1 Corinthians · resurrection</option><option value="2JO 1:1">2 John · whole letter</option></select>
+<p><button id="back">Return to selected verse ↑</button></p></aside></main>
+<button id="mobile">Show formula</button>
+<script>
+const el = id => document.getElementById(id);
+async function boot(){
+const raw=Uint8Array.from(atob('%%DATA%%'),c=>c.charCodeAt(0));
+const [names,books]=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+const codes=Object.keys(books), book=el('book'),ch=el('chapter'),vs=el('verse'),hits=el('hits');
+for(const b of codes)book.add(new Option(names[b],b));
+const options=(s,n)=>s.replaceChildren(...Array.from({length:n},(_,i)=>new Option(i+1,i+1)));
+let current='',active;
+function jump(ref,scroll=true){
+ const m=/^([A-Z0-9]+) (\d+):(\d+)$/.exec(ref);if(!m)return false;
+ const b=m[1],c=Number(m[2]),v=Number(m[3]),list=books[b]?.[c-1],row=list?.[v-1];if(!row)return false;
+ hits.hidden=true;el('q').value='';book.value=b;options(ch,books[b].length);ch.value=c;options(vs,list.length);vs.value=v;
+ el('prev').disabled=c===1&&b==='GEN';el('next').disabled=c===books[b].length&&b==='REV';
+ if(current!==b+c){
+  current=b+c;el('heading').textContent=names[b]+' '+c;
+  el('testament').textContent=(codes.indexOf(b)<39?'Old':'New')+' Testament · '+list.length+' entries';
+  el('verses').replaceChildren(...list.map(([text],i)=>{
+    const btn=document.createElement('button'),num=document.createElement('span');num.textContent=i+1;
+    btn.append(num,text||'[Blank in source]');btn.onclick=()=>jump(b+' '+c+':'+(i+1),false);return btn;
+  }));
+ }
+ active?.classList.remove('on');active=el('verses').children[v-1];active.classList.add('on');
+ el('title').textContent=names[b]+' '+c+':'+v;el('kind').textContent=row[1];el('logic').textContent=row[2];
+ el('explain').textContent=({Atom:'This verse is kept as one unit. Its internal meaning is left open.',Blank:'The source has a number here with no text. No claim is required.',Contrast:'The model treats both sides of the contrast as asserted.',Reported:'The report itself is distinguished from the words reported.',Conditional:'Accepting the premise and the conditional licenses the conclusion.'})[row[1]]||'This is a candidate reading based on the wording and punctuation.';
+ let note=c===1&&v===1?'Openings.lean gives a partial logical reading of this book’s opening.':'Select a study to see where hand-written proofs apply.';
+ if(b==='2JO')note='SecondJohn.lean covers all 13 verses. Requests and hopes have separate predicates, so neither implies fulfillment.';
+ if(b==='GEN'&&(c===5||c===7))note='Chronology.lean derives a 1,656-year interval from Adam to the flood under exact year addition.';
+ if((b==='EXO'&&c===20)||(b==='DEU'&&c===5))note='Ethics.lean compares the duties in Exodus 20 and Deuteronomy 5. Four prohibitions match word for word.';
+ if(b==='JON'&&c===3)note='Argument.lean models verses 4 and 10 together. Announcing an overthrow does not imply that it occurs.';
+ if(b==='MAT'&&c===5&&v>=3&&v<=10)note='Gospel.lean proves that the first and eighth blessings share the same promise. The six middle promises are distinct in this model.';
+ if(b==='JOH'&&c===3&&v>=16&&v<=18)note='Gospel.lean models belief as a sufficient condition for eternal life in verse 16. A countermodel shows why the converse needs a further premise.';
+ if(b==='MAT'&&c===7&&v===12)note='Ethics.lean gives a counterexample to guaranteed reciprocity under the Golden Rule.';
+ if(b==='1CO'&&c===15)note='Argument.lean derives consequences from verses 13, 14 and 17, then shows what changes with verse 20.';
+ el('note').textContent=note;el('mobile').textContent='Formula · '+b+' '+c+':'+v;
+ history.replaceState(null,'','#'+b+'-'+c+'-'+v);
+ if(scroll){if(v===1)window.scrollTo(0,0);else active.scrollIntoView({block:'center'});}
+ return true;
+}
+book.onchange=()=>jump(book.value+' 1:1');ch.onchange=()=>jump(book.value+' '+ch.value+':1');
+vs.onchange=()=>jump(book.value+' '+ch.value+':'+vs.value);
+function step(d){let b=book.value,c=Number(ch.value)+d;if(c<1){b=codes[codes.indexOf(b)-1];c=books[b].length;}
+else if(c>books[b].length){b=codes[codes.indexOf(b)+1];c=1;}jump(b+' '+c+':1');}
+el('prev').onclick=()=>step(-1);el('next').onclick=()=>step(1);
+el('back').onclick=()=>active.scrollIntoView({block:'center'});el('mobile').onclick=()=>el('panel').scrollIntoView();
+el('study').onchange=e=>{if(e.target.value)jump(e.target.value);e.target.value='';};
+el('search').onsubmit=e=>{
+ e.preventDefault();const q=el('q').value.trim().toLowerCase();if(!q)return;
+ const m=/^(.+?)\s+(\d+):(\d+)$/.exec(q);
+ if(m){const key=codes.find(b=>[b.toLowerCase(),names[b].toLowerCase()].includes(m[1]));
+ if(key&&jump(key+' '+m[2]+':'+m[3]))return;}
+ hits.hidden=false;hits.replaceChildren();let total=0;
+ for(const b of codes)books[b].forEach((chapter,i)=>chapter.forEach(([t],j)=>{
+ if(!t.toLowerCase().includes(q))return;
+ if(++total>100)return;const btn=document.createElement('button'),lab=document.createElement('b');
+ lab.textContent=names[b]+' '+(i+1)+':'+(j+1)+' · ';btn.append(lab,t);
+ btn.onclick=()=>jump(b+' '+(i+1)+':'+(j+1));hits.append(btn);
+ }));
+ const close=document.createElement('button');close.textContent='Close results';close.onclick=()=>hits.hidden=true;
+ hits.prepend(close,' '+total+' matches'+(total>100?' · first 100 shown':''));
+ window.scrollTo(0,0);
+};
+if(!jump(location.hash.slice(1).replace('-',' ').replace('-',':')))jump('GEN 1:1');
+}
+boot().catch(e=>{el('testament').textContent='Could not load the edition. Use a recent browser. '+e.message;});
+</script></html>

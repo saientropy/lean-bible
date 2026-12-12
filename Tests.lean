@@ -22,3 +22,8 @@ example : lookup .b2JO 2 1 = none := by decide
 #print axioms Bible.SecondJohn.covers
 #print axioms Bible.SecondJohn.loved_child
 #print axioms Bible.nonblank_total
+#print axioms Bible.Surface.source_preserved
+#print axioms Bible.Gospel.judgment_iff
+#print axioms Bible.Gospel.shared_promise
+#guard Bible.Surface.pretty (Bible.Surface.formula Bible.Surface.paul) ==
+  Bible.Surface.pretty Bible.Surface.paulReading
